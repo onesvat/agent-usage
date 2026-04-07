@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.agent-tracker.onesvatas" path="/org/gnome/shell/extensions/agent-tracker-onesvatas/">
+  <schema id="org.gnome.shell.extensions.agent-usage.onesvatas" path="/org/gnome/shell/extensions/agent-usage-onesvatas/">
     <key name="panel-providers" type="as">
       <default>[]</default>
       <summary>Providers to show in panel</summary>
@@ -10,7 +10,7 @@
     <key name="refresh-interval" type="i">
       <default>5</default>
       <summary>Refresh interval in seconds</summary>
-      <description>How often to fetch data from agent_tracker CLI (2-60 seconds)</description>
+      <description>How often to fetch data from agent-usage CLI (2-60 seconds)</description>
       <range min="2" max="60"/>
     </key>
     

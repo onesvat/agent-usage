@@ -3,7 +3,7 @@ import Gtk from 'gi://Gtk';
 import GObject from 'gi://GObject';
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
-export default class AgentTrackerPreferences extends ExtensionPreferences {
+export default class AgentUsagePreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
         const page = new Adw.PreferencesPage();
         window.add(page);

@@ -1,72 +1,72 @@
-.agent-tracker-panel-box {
+.agent-usage-panel-box {
     spacing: 8px;
     padding: 0 4px;
 }
 
-.agent-tracker-label {
+.agent-usage-label {
     font-size: 12px;
     font-weight: 500;
     color: #fff;
 }
 
-.agent-tracker-error {
+.agent-usage-error {
     color: #f44;
 }
 
-.agent-tracker-provider-box {
+.agent-usage-provider-box {
     padding: 8px;
     spacing: 6px;
 }
 
-.agent-tracker-header-box {
+.agent-usage-header-box {
     spacing: 8px;
     padding-bottom: 4px;
 }
 
-.agent-tracker-provider-name {
+.agent-usage-provider-name {
     font-size: 14px;
     font-weight: bold;
     color: #ccc;
 }
 
-.agent-tracker-source {
+.agent-usage-source {
     font-size: 11px;
     color: #888;
     padding-left: 4px;
 }
 
-.agent-tracker-error-text {
+.agent-usage-error-text {
     font-size: 12px;
     color: #f44;
     padding-left: 8px;
 }
 
-.agent-tracker-usage-box {
+.agent-usage-usage-box {
     spacing: 4px;
     padding-top: 4px;
 }
 
-.agent-tracker-progress-row {
+.agent-usage-progress-row {
     spacing: 8px;
     padding: 4px 0;
 }
 
-.agent-tracker-row-label {
+.agent-usage-row-label {
     font-size: 13px;
     font-weight: 500;
     min-width: 60px;
 }
 
-.agent-tracker-progress-bar-container {
+.agent-usage-progress-bar-container {
     padding: 2px;
 }
 
-.agent-tracker-progress-bar-bg {
+.agent-usage-progress-bar-bg {
     border-radius: 4px;
     background-color: #2d2d2d;
 }
 
-.agent-tracker-percent {
+.agent-usage-percent {
     font-size: 12px;
     font-weight: 600;
     min-width: 40px;
@@ -74,38 +74,38 @@
     color: #ddd;
 }
 
-.agent-tracker-limit-hit {
+.agent-usage-limit-hit {
     font-size: 12px;
     font-weight: bold;
     color: #f44;
     min-width: 80px;
 }
 
-.agent-tracker-resets {
+.agent-usage-resets {
     font-size: 11px;
     color: #888;
     padding-left: 8px;
 }
 
-.agent-tracker-extra-box {
+.agent-usage-extra-box {
     spacing: 2px;
     padding-top: 4px;
     padding-left: 60px;
 }
 
-.agent-tracker-extra-text {
+.agent-usage-extra-text {
     font-size: 11px;
     color: #aaa;
 }
 
-.agent-tracker-menu-title {
+.agent-usage-menu-title {
     font-size: 16px;
     font-weight: bold;
     padding: 8px 0;
     text-align: center;
 }
 
-.agent-tracker-stale {
+.agent-usage-stale {
     font-size: 11px;
     color: #888;
 }

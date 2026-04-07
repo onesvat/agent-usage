@@ -7,13 +7,13 @@ import * as PanelMenu from 'resource:///org/gnome/shell/ui/panelMenu.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const AgentTrackerIndicator = GObject.registerClass(
-class AgentTrackerIndicator extends PanelMenu.Button {
+const AgentUsageIndicator = GObject.registerClass(
+class AgentUsageIndicator extends PanelMenu.Button {
     _init(extension) {
-        super._init(0.0, 'AgentTracker', false);
+        super._init(0.0, 'agent-usage', false);
         this._extension = extension;
         
-        this._box = new St.BoxLayout({ style_class: 'agent-tracker-panel-box' });
+        this._box = new St.BoxLayout({ style_class: 'agent-usage-panel-box' });
         this.add_child(this._box);
         
         this._labels = {};
@@ -30,7 +30,7 @@ class AgentTrackerIndicator extends PanelMenu.Button {
         this._loadingLabel = new St.Label({
             text: '...',
             y_align: St.Align.CENTER,
-            style_class: 'agent-tracker-label'
+            style_class: 'agent-usage-label'
         });
         this._box.add_child(this._loadingLabel);
     }
@@ -47,7 +47,7 @@ class AgentTrackerIndicator extends PanelMenu.Button {
     _fetchData() {
         try {
             const subprocess = Gio.Subprocess.new(
-                ['agent_tracker', '--json'],
+                ['agent-usage', '--json'],
                 Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_PIPE
             );
             
@@ -102,11 +102,11 @@ class AgentTrackerIndicator extends PanelMenu.Button {
             const label = new St.Label({
                 text: labelText,
                 y_align: St.Align.CENTER,
-                style_class: 'agent-tracker-label'
+                style_class: 'agent-usage-label'
             });
             
             if (item.error || (item.limits_exceeded?.daily || item.limits_exceeded?.weekly)) {
-                label.add_style_class_name('agent-tracker-error');
+                label.add_style_class_name('agent-usage-error');
             }
             
             this._box.add_child(label);
@@ -140,15 +140,15 @@ class AgentTrackerIndicator extends PanelMenu.Button {
         this.menu.removeAll();
         
         const titleItem = new St.Label({
-            text: 'AgentTracker Status',
-            style_class: 'agent-tracker-menu-title'
+            text: 'agent-usage Status',
+            style_class: 'agent-usage-menu-title'
         });
         this.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
         
         if (stale) {
             const staleLabel = new St.Label({
                 text: ` (Last update: ${this._formatTimeAgo(this._lastFetchTime)})`,
-                style_class: 'agent-tracker-stale'
+                style_class: 'agent-usage-stale'
             });
         }
         
@@ -173,31 +173,31 @@ class AgentTrackerIndicator extends PanelMenu.Button {
     _createProviderMenuItem(section, item) {
         const providerBox = new St.BoxLayout({
             vertical: true,
-            style_class: 'agent-tracker-provider-box'
+            style_class: 'agent-usage-provider-box'
         });
         
         const headerBox = new St.BoxLayout({
-            style_class: 'agent-tracker-header-box'
+            style_class: 'agent-usage-header-box'
         });
         
         const providerLabel = new St.Label({
             text: `${item.provider.toUpperCase()} (${item.host})`,
-            style_class: 'agent-tracker-provider-name'
+            style_class: 'agent-usage-provider-name'
         });
         headerBox.add_child(providerLabel);
         
         if (item.error) {
             const errorLabel = new St.Label({
                 text: `Error: ${item.error.message}`,
-                style_class: 'agent-tracker-error-text'
+                style_class: 'agent-usage-error-text'
             });
             headerBox.add_child(errorLabel);
-        } else if (item.source) {
-            const sourceLabel = new St.Label({
-                text: item.source,
-                style_class: 'agent-tracker-source'
+        } else if (item.status) {
+            const statusLabel = new St.Label({
+                text: item.status,
+                style_class: 'agent-usage-source'
             });
-            headerBox.add_child(sourceLabel);
+            headerBox.add_child(statusLabel);
         }
         
         providerBox.add_child(headerBox);
@@ -205,7 +205,7 @@ class AgentTrackerIndicator extends PanelMenu.Button {
         if (!item.error && item.usage) {
             const usageBox = new St.BoxLayout({
                 vertical: true,
-                style_class: 'agent-tracker-usage-box'
+                style_class: 'agent-usage-usage-box'
             });
             
             const showProgressBar = this._extension._settings.get_boolean('show-progress-bars');
@@ -246,22 +246,22 @@ class AgentTrackerIndicator extends PanelMenu.Button {
     
     _createProgressBarRow(label, percentLeft, resetsIn, limitHit, showProgressBar = true) {
         const rowBox = new St.BoxLayout({
-            style_class: 'agent-tracker-progress-row'
+            style_class: 'agent-usage-progress-row'
         });
         
         const labelBox = new St.Label({
             text: `${label}:`,
-            style_class: 'agent-tracker-row-label'
+            style_class: 'agent-usage-row-label'
         });
         rowBox.add_child(labelBox);
         
         if (showProgressBar) {
             const progressBar = new St.BoxLayout({
-                style_class: 'agent-tracker-progress-bar-container'
+                style_class: 'agent-usage-progress-bar-container'
             });
             
             const barBg = new St.DrawingArea({
-                style_class: 'agent-tracker-progress-bar-bg',
+                style_class: 'agent-usage-progress-bar-bg',
                 width: 120,
                 height: 16
             });
@@ -313,14 +313,14 @@ class AgentTrackerIndicator extends PanelMenu.Button {
         
         const percentLabel = new St.Label({
             text: limitHit ? 'LIMIT HIT' : `${Math.round(percentLeft)}%`,
-            style_class: limitHit ? 'agent-tracker-limit-hit' : 'agent-tracker-percent'
+            style_class: limitHit ? 'agent-usage-limit-hit' : 'agent-usage-percent'
         });
         rowBox.add_child(percentLabel);
         
         if (resetsIn) {
             const resetsLabel = new St.Label({
                 text: resetsIn,
-                style_class: 'agent-tracker-resets'
+                style_class: 'agent-usage-resets'
             });
             rowBox.add_child(resetsLabel);
         }
@@ -331,13 +331,13 @@ class AgentTrackerIndicator extends PanelMenu.Button {
     _createExtraInfo(extra, provider) {
         const extraBox = new St.BoxLayout({
             vertical: true,
-            style_class: 'agent-tracker-extra-box'
+            style_class: 'agent-usage-extra-box'
         });
         
         if (provider === 'codex' && extra.credits) {
             const creditsLabel = new St.Label({
                 text: `Credits: ${extra.credits.balance || 'N/A'}`,
-                style_class: 'agent-tracker-extra-text'
+                style_class: 'agent-usage-extra-text'
             });
             extraBox.add_child(creditsLabel);
         }
@@ -346,13 +346,13 @@ class AgentTrackerIndicator extends PanelMenu.Button {
             if (extra.weekly_sonnet) {
                 extraBox.add_child(new St.Label({
                     text: `Sonnet: ${extra.weekly_sonnet.percent_left}%`,
-                    style_class: 'agent-tracker-extra-text'
+                    style_class: 'agent-usage-extra-text'
                 }));
             }
             if (extra.weekly_opus) {
                 extraBox.add_child(new St.Label({
                     text: `Opus: ${extra.weekly_opus.percent_left}%`,
-                    style_class: 'agent-tracker-extra-text'
+                    style_class: 'agent-usage-extra-text'
                 }));
             }
         }
@@ -361,7 +361,7 @@ class AgentTrackerIndicator extends PanelMenu.Button {
             extra.model_quotas.forEach(quota => {
                 extraBox.add_child(new St.Label({
                     text: `${quota.model_id}: ${quota.percent_left}%`,
-                    style_class: 'agent-tracker-extra-text'
+                    style_class: 'agent-usage-extra-text'
                 }));
             });
         }
@@ -370,13 +370,13 @@ class AgentTrackerIndicator extends PanelMenu.Button {
             extra.model_quotas.forEach(quota => {
                 extraBox.add_child(new St.Label({
                     text: `${quota.label}: ${quota.percent_left}%`,
-                    style_class: 'agent-tracker-extra-text'
+                    style_class: 'agent-usage-extra-text'
                 }));
             });
             if (extra.prompt_credits) {
                 extraBox.add_child(new St.Label({
                     text: `Prompt Credits: ${extra.prompt_credits}`,
-                    style_class: 'agent-tracker-extra-text'
+                    style_class: 'agent-usage-extra-text'
                 }));
             }
         }
@@ -390,7 +390,7 @@ class AgentTrackerIndicator extends PanelMenu.Button {
         const errorLabel = new St.Label({
             text: 'Error',
             y_align: St.Align.CENTER,
-            style_class: 'agent-tracker-error'
+            style_class: 'agent-usage-error'
         });
         this._box.add_child(errorLabel);
         
@@ -420,10 +420,10 @@ class AgentTrackerIndicator extends PanelMenu.Button {
     }
 });
 
-export default class AgentTrackerExtension extends Extension {
+export default class AgentUsageExtension extends Extension {
     enable() {
         this._settings = this.getSettings();
-        this._indicator = new AgentTrackerIndicator(this);
+        this._indicator = new AgentUsageIndicator(this);
         Main.panel.addToStatusArea(this.uuid, this._indicator);
     }
     

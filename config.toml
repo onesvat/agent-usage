@@ -1,0 +1,19 @@
+# agent-usage Configuration
+
+[hosts.local]
+providers = ["codex", "claude", "gemini"]
+
+# Example remote host configuration:
+# [hosts.htpc]
+# ssh_alias = "htpc"
+# providers = ["codex", "claude"]
+
+# [hosts.workstation]
+# ssh_alias = "workstation"
+# providers = ["codex", "gemini", "antigravity"]
+
+[cache]
+ttl_minutes = 30
+
+[defaults]
+providers = ["codex", "claude", "gemini"]

@@ -1,4 +1,4 @@
-# AgentTracker GNOME Extension
+# agent-usage GNOME Extension
 
 Monitor AI coding assistant usage limits with visual progress bars in GNOME Shell.
 
@@ -15,23 +15,23 @@ Monitor AI coding assistant usage limits with visual progress bars in GNOME Shel
 
 ### Prerequisites
 
-1. Install the AgentTracker CLI system-wide:
+1. Install the agent-usage CLI system-wide:
    ```bash
-   sudo cp agent_tracker.py /usr/local/bin/agent_tracker
-   sudo chmod +x /usr/local/bin/agent_tracker
+   sudo cp agent-usage.py /usr/local/bin/agent-usage
+   sudo chmod +x /usr/local/bin/agent-usage
    ```
 
 2. Install the GNOME extension:
 
    **Option 1: Manual installation**
    ```bash
-   mkdir -p ~/.local/share/gnome-shell/extensions/agent-tracker@onesvatas
-   cp -r agent-tracker-extension/* ~/.local/share/gnome-shell/extensions/agent-tracker@onesvatas/
+   mkdir -p ~/.local/share/gnome-shell/extensions/agent-usage@onesvatas
+   cp -r agent-usage-extension/* ~/.local/share/gnome-shell/extensions/agent-usage@onesvatas/
    
    # Install schema
-   mkdir -p ~/.local/share/glib-2.0/schemas
-   cp agent-tracker-extension/org.gnome.shell.extensions.agent-tracker.gschema.xml ~/.local/share/glib-2.0/schemas/
-   glib-compile-schemas ~/.local/share/glib-2.0/schemas/
+mkdir -p ~/.local/share/glib-2.0/schemas
+    cp agent-usage-extension/schemas/org.gnome.shell.extensions.agent-usage.gschema.xml ~/.local/share/glib-2.0/schemas/
+    glib-compile-schemas ~/.local/share/glib-2.0/schemas/
    
    # Restart GNOME Shell
    # On Xorg: Alt+F2, type 'r', press Enter
@@ -40,12 +40,12 @@ Monitor AI coding assistant usage limits with visual progress bars in GNOME Shel
 
    **Option 2: Using gnome-extensions CLI**
    ```bash
-   gnome-extensions install --force agent-tracker@onesvatas.shell-extension.zip
+   gnome-extensions install --force agent-usage@onesvatas.shell-extension.zip
    ```
 
 3. Enable the extension:
    ```bash
-   gnome-extensions enable agent-tracker@onesvatas
+   gnome-extensions enable agent-usage@onesvatas
    ```
 
 ## Usage
@@ -91,9 +91,9 @@ Configure via right-click → Settings or from popup menu:
 
 ## Data Source
 
-The extension calls `agent_tracker --json` every N seconds (configurable).
+The extension calls `agent-usage --json` every N seconds (configurable).
 
-Expected JSON format (see output.md):
+Expected JSON format:
 ```json
 [
   {
@@ -113,9 +113,9 @@ Expected JSON format (see output.md):
 
 ### Extension shows "Error"
 
-- Check if `agent_tracker` CLI is installed: `which agent_tracker`
-- Test CLI manually: `agent_tracker --json`
-- Check for Python errors: `agent_tracker --json 2>&1`
+- Check if `agent-usage` CLI is installed: `which agent-usage`
+- Test CLI manually: `agent-usage --json`
+- Check for Python errors: `agent-usage --json 2>&1`
 
 ### Progress bars not showing
 
@@ -131,7 +131,7 @@ Expected JSON format (see output.md):
 ### Settings not saving
 
 - Ensure schema is compiled: `glib-compile-schemas ~/.local/share/glib-2.0/schemas/`
-- Check schema file exists: `ls ~/.local/share/glib-2.0/schemas/org.gnome.shell.extensions.agent-tracker.gschema.xml`
+- Check schema file exists: `ls ~/.local/share/gnome-shell/extensions/agent-usage@onesvatas/schemas/`
 
 ## Technical Details
 
@@ -144,12 +144,13 @@ Expected JSON format (see output.md):
 ## File Structure
 
 ```
-agent-tracker-extension/
+agent-usage-extension/
 ├── extension.js                 # Main extension logic
 ├── prefs.js                     # Settings UI
 ├── stylesheet.css               # Custom styling
 ├── metadata.json                # Extension metadata
-└── org.gnome.shell.extensions.agent-tracker.gschema.xml  # Settings schema
+└── schemas/
+    └── org.gnome.shell.extensions.agent-usage.gschema.xml  # Settings schema
 ```
 
 ## License
