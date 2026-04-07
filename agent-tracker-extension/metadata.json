@@ -1,0 +1,11 @@
+{
+  "name": "AgentTracker",
+  "description": "Monitor AI coding assistant usage limits with progress bars and detailed status in the GNOME top bar",
+  "uuid": "agent-tracker@onesvatas",
+  "shell-version": [
+    "45",
+    "46",
+    "47"
+  ],
+  "settings-schema": "org.gnome.shell.extensions.agent-tracker"
+}

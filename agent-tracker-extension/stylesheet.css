@@ -1,0 +1,111 @@
+.agent-tracker-panel-box {
+    spacing: 8px;
+    padding: 0 4px;
+}
+
+.agent-tracker-label {
+    font-size: 12px;
+    font-weight: 500;
+    color: #fff;
+}
+
+.agent-tracker-error {
+    color: #f44;
+}
+
+.agent-tracker-provider-box {
+    padding: 8px;
+    spacing: 6px;
+}
+
+.agent-tracker-header-box {
+    spacing: 8px;
+    padding-bottom: 4px;
+}
+
+.agent-tracker-provider-name {
+    font-size: 14px;
+    font-weight: bold;
+    color: #ccc;
+}
+
+.agent-tracker-source {
+    font-size: 11px;
+    color: #888;
+    padding-left: 4px;
+}
+
+.agent-tracker-error-text {
+    font-size: 12px;
+    color: #f44;
+    padding-left: 8px;
+}
+
+.agent-tracker-usage-box {
+    spacing: 4px;
+    padding-top: 4px;
+}
+
+.agent-tracker-progress-row {
+    spacing: 8px;
+    padding: 4px 0;
+}
+
+.agent-tracker-row-label {
+    font-size: 13px;
+    font-weight: 500;
+    min-width: 60px;
+}
+
+.agent-tracker-progress-bar-container {
+    padding: 2px;
+}
+
+.agent-tracker-progress-bar-bg {
+    border-radius: 4px;
+    background-color: #2d2d2d;
+}
+
+.agent-tracker-percent {
+    font-size: 12px;
+    font-weight: 600;
+    min-width: 40px;
+    text-align: right;
+    color: #ddd;
+}
+
+.agent-tracker-limit-hit {
+    font-size: 12px;
+    font-weight: bold;
+    color: #f44;
+    min-width: 80px;
+}
+
+.agent-tracker-resets {
+    font-size: 11px;
+    color: #888;
+    padding-left: 8px;
+}
+
+.agent-tracker-extra-box {
+    spacing: 2px;
+    padding-top: 4px;
+    padding-left: 60px;
+}
+
+.agent-tracker-extra-text {
+    font-size: 11px;
+    color: #aaa;
+}
+
+.agent-tracker-menu-title {
+    font-size: 16px;
+    font-weight: bold;
+    padding: 8px 0;
+    text-align: center;
+}
+
+.agent-tracker-stale {
+    font-size: 11px;
+    color: #888;
+}
