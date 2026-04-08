@@ -10,6 +10,7 @@ from config import (
     get_hosts,
     get_providers_for_host,
     get_ttl,
+    get_min_api_interval,
     get_ssh_alias,
     is_remote_host,
     create_default_config,
@@ -62,6 +63,7 @@ def check_provider(
 
     is_remote = is_remote_host(config, host)
     ttl_seconds = get_ttl(config)
+    min_api_interval = get_min_api_interval(config)
     now_ts = int(time.time())
 
     current_session_ts = None
@@ -72,7 +74,12 @@ def check_provider(
 
     if not force_refresh:
         should_call, cache_hit, cache_reason = should_call_api(
-            cache_entry, ttl_seconds, now_ts, is_remote, current_session_ts
+            cache_entry,
+            ttl_seconds,
+            now_ts,
+            is_remote,
+            current_session_ts,
+            min_api_interval,
         )
 
         if not should_call:
@@ -119,9 +126,6 @@ def check_provider(
     )
     output["cache_hit"] = False
     output["cache_reason"] = "api_called"
-
-    if output.get("error"):
-        return output
 
     session_state = None
     if not is_remote and current_session_ts:

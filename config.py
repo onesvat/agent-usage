@@ -7,7 +7,7 @@ CONFIG_FILE = CONFIG_DIR / "config.toml"
 
 DEFAULT_CONFIG = {
     "hosts": {"local": {"providers": ["codex", "claude", "gemini"]}},
-    "cache": {"ttl_minutes": 30},
+    "cache": {"ttl_minutes": 30, "min_api_interval_seconds": 60},
     "defaults": {"providers": ["codex", "claude", "gemini"]},
 }
 
@@ -52,6 +52,10 @@ def get_ttl(config: Dict) -> int:
     return ttl_minutes * 60
 
 
+def get_min_api_interval(config: Dict) -> int:
+    return config.get("cache", {}).get("min_api_interval_seconds", 60)
+
+
 def get_ssh_alias(config: Dict, host: str) -> Optional[str]:
     host_config = config.get("hosts", {}).get(host, {})
     return host_config.get("ssh_alias")
@@ -76,6 +80,8 @@ providers = ["codex", "claude", "gemini"]
 
 [cache]
 ttl_minutes = 30
+# Minimum seconds between API calls (prevents rate limits from frequent polls)
+min_api_interval_seconds = 60
 
 [defaults]
 providers = ["codex", "claude", "gemini"]

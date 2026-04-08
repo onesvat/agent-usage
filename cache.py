@@ -69,6 +69,7 @@ def should_call_api(
     now_ts: int,
     is_remote: bool,
     current_session_ts: Optional[int],
+    min_api_interval: int = 60,
 ) -> Tuple[bool, bool, str]:
     if not cache_entry:
         return True, False, "no_cache"
@@ -77,8 +78,13 @@ def should_call_api(
     if not cached_usage:
         return True, False, "no_cached_usage"
 
-    limits_exceeded = cached_usage.get("limits_exceeded")
+    last_checked = cache_entry.get("last_checked", 0)
+    time_since_last = now_ts - last_checked
 
+    if time_since_last < min_api_interval:
+        return False, True, "min_interval_hard_limit"
+
+    limits_exceeded = cached_usage.get("limits_exceeded")
     if limits_exceeded:
         waiting = cached_usage.get("waiting_for_reset")
         if waiting:
@@ -86,8 +92,7 @@ def should_call_api(
             if reset_ts > now_ts:
                 return False, True, "waiting_for_reset"
 
-    last_checked = cache_entry.get("last_checked", 0)
-    if now_ts - last_checked > ttl_seconds:
+    if time_since_last > ttl_seconds:
         return True, False, "ttl_expired"
 
     if is_remote:
