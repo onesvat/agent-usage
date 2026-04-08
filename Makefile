@@ -40,13 +40,16 @@ install-manual:
 	@echo "✓ Run: agent-usage --help"
 
 install-extension:
-	@EXT_DIR=~/.local/share/gnome-shell/extensions/agent-usage@onesvatas; \
+	@EXT_DIR=~/.local/share/gnome-shell/extensions/agent-usage@onesvat; \
 	mkdir -p $$EXT_DIR; \
 	cp -r agent-usage-extension/* $$EXT_DIR/; \
-	glib-compile-schemas $$EXT_DIR/schemas/ || true; \
+	mkdir -p ~/.local/share/glib-2.0/schemas; \
+	cp agent-usage-extension/schemas/org.gnome.shell.extensions.agent-usage.gschema.xml ~/.local/share/glib-2.0/schemas/; \
+	glib-compile-schemas ~/.local/share/glib-2.0/schemas/; \
 	echo "✓ Extension installed to $$EXT_DIR"; \
+	echo "✓ Schema compiled"; \
 	echo "✓ Restart GNOME Shell (Alt+F2, then type 'r') or logout/login"; \
-	echo "✓ Enable extension: gnome-extensions enable agent-usage@onesvatas"
+	echo "✓ Enable extension: gnome-extensions enable agent-usage@onesvat"
 
 uninstall:
 	-pip uninstall -y agent-usage || sudo pip uninstall -y agent-usage || true

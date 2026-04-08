@@ -5,6 +5,8 @@ import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/
 
 export default class AgentUsagePreferences extends ExtensionPreferences {
     fillPreferencesWindow(window) {
+        const settings = this.getSettings();
+        
         const page = new Adw.PreferencesPage();
         window.add(page);
         
@@ -33,23 +35,21 @@ export default class AgentUsagePreferences extends ExtensionPreferences {
                 title: provider.label,
                 subtitle: provider.desc
             });
-            
-            const settings = this.getSettings();
             const currentProviders = settings.get_strv('panel-providers');
             row.set_active(currentProviders.includes(provider.id));
             
             row.connect('notify::active', () => {
-                let providers = settings.get_strv('panel-providers');
+                let currentProviders = settings.get_strv('panel-providers');
                 
                 if (row.get_active()) {
-                    if (!providers.includes(provider.id)) {
-                        providers.push(provider.id);
+                    if (!currentProviders.includes(provider.id)) {
+                        currentProviders.push(provider.id);
                     }
                 } else {
-                    providers = providers.filter(p => p !== provider.id);
+                    currentProviders = currentProviders.filter(p => p !== provider.id);
                 }
                 
-                settings.set_strv('panel-providers', providers);
+                settings.set_strv('panel-providers', currentProviders);
             });
             
             panelProvidersRow.add_row(row);

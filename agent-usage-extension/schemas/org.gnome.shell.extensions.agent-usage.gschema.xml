@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.agent-usage.onesvatas" path="/org/gnome/shell/extensions/agent-usage-onesvatas/">
+  <schema id="org.gnome.shell.extensions.agent-usage.onesvat" path="/org/gnome/shell/extensions/agent-usage-onesvat/">
     <key name="panel-providers" type="as">
       <default>[]</default>
       <summary>Providers to show in panel</summary>

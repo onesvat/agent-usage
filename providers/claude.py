@@ -33,6 +33,33 @@ except ImportError:
         iso_to_unix,
     )
 
+import sys
+from pathlib import Path
+
+try:
+    from token_tracker import fetch_model_usage_from_tokscale
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).parent.parent))
+    from token_tracker import fetch_model_usage_from_tokscale
+except ImportError:
+    from base import (
+        ProviderOutput,
+        AccountInfo,
+        LimitsExceeded,
+        WaitingForReset,
+        calculate_percent_left,
+        detect_limits_exceeded,
+        create_waiting_for_reset,
+        create_error_output,
+        format_time_left,
+        iso_to_unix,
+    )
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).parent.parent))
+    from token_tracker import fetch_model_usage_from_tokscale
+
 
 def load_credentials() -> dict:
     creds_path = Path.home() / ".claude" / ".credentials.json"
@@ -136,6 +163,28 @@ def fetch_claude_usage(host: str = "local") -> ProviderOutput:
 
         if extra:
             usage["extra"] = extra
+
+        weekly_reset_ts = (
+            usage.get("weekly", {}).get("resets_at_ts", 0) if usage.get("weekly") else 0
+        )
+
+        try:
+            session_models = fetch_model_usage_from_tokscale("claude", "session")
+            weekly_models = (
+                fetch_model_usage_from_tokscale("claude", "weekly", weekly_reset_ts)
+                if weekly_reset_ts
+                else []
+            )
+
+            if session_models or weekly_models:
+                if "extra" not in usage:
+                    usage["extra"] = {}
+                usage["extra"]["model_usage"] = {
+                    "session": session_models,
+                    "weekly": weekly_models,
+                }
+        except Exception:
+            pass
 
         limits_exceeded = detect_limits_exceeded(usage)
         waiting_for_reset = create_waiting_for_reset(usage, now_ts)

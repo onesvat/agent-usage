@@ -34,6 +34,33 @@ except ImportError:
         iso_to_unix,
     )
 
+import sys
+from pathlib import Path
+
+try:
+    from token_tracker import fetch_model_usage_from_tokscale
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).parent.parent))
+    from token_tracker import fetch_model_usage_from_tokscale
+except ImportError:
+    from base import (
+        ProviderOutput,
+        AccountInfo,
+        LimitsExceeded,
+        WaitingForReset,
+        calculate_percent_left,
+        detect_limits_exceeded,
+        create_waiting_for_reset,
+        create_error_output,
+        format_time_left,
+        iso_to_unix,
+    )
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).parent.parent))
+    from token_tracker import fetch_model_usage_from_tokscale
+
 
 def load_credentials() -> dict:
     creds_path = Path.home() / ".gemini" / "oauth_creds.json"
@@ -185,6 +212,26 @@ def fetch_gemini_usage(host: str = "local") -> ProviderOutput:
                 "project_id": project_id,
             },
         }
+
+        earliest_reset_ts_val = earliest_reset_ts if earliest_reset_ts else 0
+
+        try:
+            session_models = fetch_model_usage_from_tokscale("gemini", "session")
+            weekly_models = (
+                fetch_model_usage_from_tokscale(
+                    "gemini", "weekly", earliest_reset_ts_val
+                )
+                if earliest_reset_ts_val
+                else []
+            )
+
+            if session_models or weekly_models:
+                usage["extra"]["model_usage"] = {
+                    "session": session_models,
+                    "weekly": weekly_models,
+                }
+        except Exception:
+            pass
 
         limits_exceeded = detect_limits_exceeded(usage)
         waiting_for_reset = create_waiting_for_reset(usage, now_ts)

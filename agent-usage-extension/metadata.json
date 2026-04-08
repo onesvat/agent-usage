@@ -1,11 +1,13 @@
 {
   "name": "agent-usage",
   "description": "Monitor AI coding assistant usage limits with progress bars and detailed status in the GNOME top bar",
-  "uuid": "agent-usage@onesvatas",
+  "uuid": "agent-usage@onesvat",
   "shell-version": [
     "45",
     "46",
-    "47"
+    "47",
+    "48",
+    "49"
   ],
-  "settings-schema": "org.gnome.shell.extensions.agent-usage"
+  "settings-schema": "org.gnome.shell.extensions.agent-usage.onesvat"
 }
