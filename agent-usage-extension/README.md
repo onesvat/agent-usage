@@ -4,12 +4,12 @@ Monitor AI coding assistant usage limits with visual progress bars in GNOME Shel
 
 ## Features
 
-- **Panel Indicator**: Shows multiple providers in the top bar (e.g., "Codex:85% Claude:92%")
-- **Popup Menu**: Full detailed table with visual progress bars
+- **Panel Indicator**: Shows multiple providers in the top bar with percent or limit scope (for example `codex: 85%`, `claude: weekly`)
+- **Popup Menu**: GNOME-native provider cards with live countdowns, freshness hints, and clearer status badges
 - **Progress Bars**: Visual representation of remaining percentage
-- **Color Coding**: Green (>50%), Yellow (20-50%), Red (<20% or limit hit)
+- **Color Coding**: Uses configurable warning and critical thresholds from preferences
 - **Error Handling**: Full visibility of errors with retry option
-- **Settings**: Configure which providers to show, refresh interval, appearance
+- **Settings**: Configure panel providers, refresh interval, thresholds, and reset timestamp detail
 
 ## Installation
 
@@ -54,9 +54,10 @@ mkdir -p ~/.local/share/glib-2.0/schemas
 
 The top bar shows configured providers in format: `Provider:XX%`
 
-- Green text: Normal usage
-- Red text: Limit hit or error
-- `Provider:E`: Error state
+- Active provider: `provider: XX%`
+- Weekly-limited provider: `provider: weekly`
+- Session-limited provider: `provider: session`
+- Error state: `provider: ERR`
 
 ### Popup Menu
 
@@ -65,13 +66,15 @@ Click the indicator to see:
 1. **Provider Sections**: Each provider/host pair with:
    - Session progress bar (short-term limit)
    - Weekly progress bar (long-term limit)
-   - Reset countdown timer
+   - Live reset countdown timer
+   - Exact UTC reset timestamp
+   - Freshness hint (`Live data`, `Cached`, `Waiting for reset`)
    - Extra provider-specific info (credits, model quotas)
 
 2. **Progress Bars**: Visual bars showing remaining percentage
-   - Green: >50% remaining
-   - Yellow: 20-50% remaining  
-   - Red: <20% remaining or limit hit
+   - Green: healthy remaining capacity
+   - Amber: at or below warning threshold
+   - Red: at or below critical threshold, or limit hit
 
 3. **Actions**:
    - "Refresh Now": Force immediate update
@@ -82,16 +85,21 @@ Click the indicator to see:
 Configure via right-click → Settings or from popup menu:
 
 1. **Panel Providers**: Select which providers appear in the top bar
+   - Dynamically loaded from `agent-usage --hosts`
    - Leave empty to show all
-   - Select specific provider@host combinations
+   - Select specific `provider@host` combinations
 
-2. **Refresh Interval**: How often to fetch data (2-60 seconds)
+2. **Refresh Interval**: How often to fetch data (1-60 minutes)
 
-3. **Appearance**: Toggle progress bars and extra info display
+3. **Appearance**:
+   - Toggle progress bars and extra info
+   - Show or hide exact UTC reset timestamps
+   - Set warning and critical percentage thresholds
 
 ## Data Source
 
-The extension calls `agent-usage --json` every N seconds (configurable).
+The extension calls `agent-usage --json` every N minutes (configurable).
+Relative countdowns in the popup are also recomputed live from `resets_at_ts`, so cached data does not drift visually while the popup is open.
 
 Expected JSON format:
 ```json
@@ -101,9 +109,10 @@ Expected JSON format:
     "host": "local",
     "source": "fresh",
     "usage": {
-      "session": {"percent_left": 85, "resets_in": "3h 45m"},
-      "weekly": {"percent_left": 70, "resets_in": "6d 8h"}
+      "session": {"percent_left": 85, "resets_at_ts": 1775820770, "resets_in": "3h 45m"},
+      "weekly": {"percent_left": 70, "resets_at_ts": 1776407570, "resets_in": "6d 8h"}
     },
+    "cache_reason": "ttl_valid",
     "error": null
   }
 ]
@@ -125,7 +134,7 @@ Expected JSON format:
 ### Data not updating
 
 - Click "Refresh Now" in popup menu
-- Check refresh interval in settings (default 5s)
+- Check refresh interval in settings (default 5m)
 - Verify CLI is not timing out (>5s timeout limit)
 
 ### Settings not saving

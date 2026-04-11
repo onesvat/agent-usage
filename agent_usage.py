@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 import argparse
+from copy import deepcopy
+from dataclasses import asdict
 import json
 import sys
 import time
-from typing import List, Dict
+from typing import Dict, List, Optional
 
 from config import (
     load_config,
@@ -21,6 +23,8 @@ from cache import (
     get_provider_cache,
     set_provider_cache,
     should_call_api,
+    log_api_call,
+    get_api_log_lines,
 )
 from session_monitor import get_session_newest_ts
 from remote import fetch_remote_provider
@@ -31,6 +35,7 @@ from providers import (
     fetch_antigravity_usage,
 )
 from providers.base import compute_status, LimitsExceeded
+from providers.base import create_waiting_for_reset, detect_limits_exceeded
 
 PROVIDER_FETCHERS = {
     "codex": fetch_codex_usage,
@@ -38,6 +43,62 @@ PROVIDER_FETCHERS = {
     "gemini": fetch_gemini_usage,
     "antigravity": fetch_antigravity_usage,
 }
+
+
+def infer_source(
+    cache_hit: bool, cache_reason: str, error: Optional[Dict]
+) -> Optional[str]:
+    if error:
+        return None
+    if cache_hit:
+        return "waiting" if cache_reason == "waiting_for_reset" else "cached"
+    return "fresh"
+
+
+def refresh_usage_timing_fields(usage: Optional[Dict], now_ts: int) -> None:
+    if not usage:
+        return
+
+    for window_name in ("session", "weekly"):
+        window = usage.get(window_name)
+        if not isinstance(window, dict):
+            continue
+
+        reset_ts = window.get("resets_at_ts")
+        if reset_ts:
+            window["resets_in"] = format_time_remaining(int(reset_ts) - now_ts)
+        else:
+            window["resets_in"] = None
+
+
+def finalize_output(
+    output: Dict, now_ts: int, cache_hit: bool, cache_reason: str
+) -> Dict:
+    usage = output.get("usage")
+    error = output.get("error")
+
+    limits_obj = None
+    if usage:
+        refresh_usage_timing_fields(usage, now_ts)
+        limits_obj = detect_limits_exceeded(usage)
+        output["limits_exceeded"] = asdict(limits_obj)
+        waiting = create_waiting_for_reset(usage, now_ts)
+        output["waiting_for_reset"] = asdict(waiting) if waiting else None
+    elif error:
+        output["limits_exceeded"] = None
+        output["waiting_for_reset"] = None
+    elif output.get("limits_exceeded"):
+        limits_dict = output["limits_exceeded"]
+        limits_obj = LimitsExceeded(
+            daily=limits_dict.get("daily", False),
+            weekly=limits_dict.get("weekly", False),
+        )
+
+    output["status"] = compute_status(usage, limits_obj, error)
+    output["cache_hit"] = cache_hit
+    output["cache_reason"] = cache_reason
+    output["source"] = infer_source(cache_hit, cache_reason, error)
+    return output
 
 
 def check_provider(
@@ -83,29 +144,13 @@ def check_provider(
         )
 
         if not should_call:
-            cached_output = cache_entry["cached_usage"].copy()
+            cached_output = deepcopy(cache_entry["cached_usage"])
             cached_output.pop("source", None)
             cached_output.pop("status", None)
             cached_output.pop("cache_hit", None)
             cached_output.pop("cache_reason", None)
             cached_output["host"] = host
-            cached_output["cache_hit"] = cache_hit
-            cached_output["cache_reason"] = cache_reason
-
-            limits_exceeded = cached_output.get("limits_exceeded")
-            if limits_exceeded:
-                limits_obj = LimitsExceeded(
-                    daily=limits_exceeded.get("daily", False),
-                    weekly=limits_exceeded.get("weekly", False),
-                )
-            else:
-                limits_obj = None
-
-            cached_output["status"] = compute_status(
-                cached_output.get("usage"), limits_obj, cached_output.get("error")
-            )
-
-            return cached_output
+            return finalize_output(cached_output, now_ts, cache_hit, cache_reason)
 
     if is_remote:
         ssh_alias = get_ssh_alias(config, host)
@@ -114,18 +159,12 @@ def check_provider(
         fetcher = PROVIDER_FETCHERS[provider]
         output = fetcher(host=host).to_dict()
 
-    output["status"] = compute_status(
-        output.get("usage"),
-        LimitsExceeded(
-            daily=output.get("limits_exceeded", {}).get("daily", False),
-            weekly=output.get("limits_exceeded", {}).get("weekly", False),
-        )
-        if output.get("limits_exceeded")
-        else None,
-        output.get("error"),
+    api_error = output.get("error", {}).get("message") if output.get("error") else None
+    log_api_call(
+        host, provider, "api_called", success=not output.get("error"), error=api_error
     )
-    output["cache_hit"] = False
-    output["cache_reason"] = "api_called"
+
+    output = finalize_output(output, now_ts, False, "api_called")
 
     session_state = None
     if not is_remote and current_session_ts:
@@ -291,11 +330,34 @@ def main():
     )
     parser.add_argument("--hosts", action="store_true", help="List configured hosts")
     parser.add_argument("--init", action="store_true", help="Create default config")
+    parser.add_argument(
+        "--log",
+        type=int,
+        default=None,
+        metavar="N",
+        help="Show last N API calls (default: 50 if --log used)",
+    )
+    parser.add_argument(
+        "--log-all", action="store_true", help="Show all API call history"
+    )
     args = parser.parse_args()
 
     if args.init:
         config_path = create_default_config()
         print(f"Created default config at: {config_path}")
+        return
+
+    if args.log_all:
+        lines = get_api_log_lines(limit=0)
+        for line in lines:
+            print(line.rstrip())
+        return
+
+    if args.log is not None:
+        limit = args.log if args.log > 0 else 50
+        lines = get_api_log_lines(limit=limit)
+        for line in lines:
+            print(line.rstrip())
         return
 
     config = load_config()

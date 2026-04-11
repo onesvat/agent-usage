@@ -9,9 +9,9 @@
     
     <key name="refresh-interval" type="i">
       <default>5</default>
-      <summary>Refresh interval in seconds</summary>
-      <description>How often to fetch data from agent-usage CLI (2-60 seconds)</description>
-      <range min="2" max="60"/>
+      <summary>Refresh interval in minutes</summary>
+      <description>How often to fetch data from agent-usage CLI (1-60 minutes)</description>
+      <range min="1" max="60"/>
     </key>
     
     <key name="show-progress-bars" type="b">
@@ -24,6 +24,12 @@
       <default>true</default>
       <summary>Show extra information</summary>
       <description>Display additional provider-specific details like credits, model quotas</description>
+    </key>
+
+    <key name="show-exact-reset-time" type="b">
+      <default>true</default>
+      <summary>Show exact reset timestamps</summary>
+      <description>Display exact UTC reset timestamps alongside relative countdowns in the popup</description>
     </key>
     
     <key name="warn-threshold" type="i">

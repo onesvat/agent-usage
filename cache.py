@@ -1,14 +1,50 @@
 import json
 import time
+from datetime import datetime
 from pathlib import Path
 from typing import Dict, Optional, Tuple
 
 CACHE_DIR = Path.home() / ".agent-usage"
 CACHE_FILE = CACHE_DIR / "cache.json"
+API_LOG_FILE = CACHE_DIR / "api_calls.log"
 
 
 def ensure_cache_dir():
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
+
+
+def log_api_call(
+    host: str,
+    provider: str,
+    reason: str,
+    success: bool = True,
+    error: Optional[str] = None,
+):
+    ensure_cache_dir()
+
+    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    status = "OK" if success else "FAIL"
+    log_entry = f"{timestamp} | {provider}@{host} | {reason} | {status}"
+    if error:
+        log_entry += f" | {error}"
+    log_entry += "\n"
+
+    with open(API_LOG_FILE, "a") as f:
+        f.write(log_entry)
+
+
+def get_api_log_lines(limit: int = 50) -> list:
+    ensure_cache_dir()
+
+    if not API_LOG_FILE.exists():
+        return []
+
+    try:
+        with open(API_LOG_FILE) as f:
+            lines = f.readlines()
+        return lines[-limit:] if limit else lines
+    except Exception:
+        return []
 
 
 def load_cache() -> Dict:

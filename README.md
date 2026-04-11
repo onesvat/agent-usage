@@ -87,6 +87,7 @@ providers = ["codex", "gemini", "antigravity"]
 
 [cache]
 ttl_minutes = 30
+min_api_interval_seconds = 300  # Minimum 5 minutes between API calls
 
 [defaults]
 providers = ["codex", "claude", "gemini"]
@@ -105,6 +106,8 @@ agent-usage --json             # JSON output
 agent-usage --status           # Show cache state
 agent-usage --hosts            # List configured hosts
 agent-usage --init             # Create default config
+agent-usage --log 50           # Show last 50 API calls from history
+agent-usage --log-all          # Show all API call history
 ```
 
 ## Output Format
@@ -172,7 +175,7 @@ Multi-provider output is an array of provider objects.
 | `usage.session.percent_left` | float | Percent remaining (0-100) |
 | `usage.session.resets_at` | string | ISO 8601 UTC timestamp when limit resets |
 | `usage.session.resets_at_ts` | int | Unix timestamp (seconds since epoch) |
-| `usage.session.resets_in` | string | Human-readable time until reset |
+| `usage.session.resets_in` | string | Human-readable time until reset, derived from `resets_at_ts` at output time |
 | `usage.weekly.*` | - | Same fields as session |
 | `usage.extra` | object | Provider-specific data |
 | `limits_exceeded` | object\|null | Limit status |
@@ -182,7 +185,7 @@ Multi-provider output is an array of provider objects.
 | `waiting_for_reset.type` | string | `daily` or `weekly` |
 | `waiting_for_reset.resets_at_ts` | int | Unix timestamp when resets |
 | `waiting_for_reset.time_left_seconds` | int | Seconds until reset |
-| `waiting_for_reset.time_left_human` | string | Human-readable time left |
+| `waiting_for_reset.time_left_human` | string | Human-readable time left, derived from `resets_at_ts` at output time |
 | `error` | object\|null | Error details if failed |
 | `error.type` | string | Error classification |
 | `error.message` | string | Human-readable error |
@@ -196,6 +199,8 @@ Multi-provider output is an array of provider objects.
 | `cached` | Data from cache (TTL not expired, no new session activity) |
 | `waiting` | Cached data, waiting for limit reset |
 | `null` | No data available (error occurred) |
+
+`resets_in` and `time_left_human` are always recomputed from timestamps when results are returned, including cached responses.
 
 ### Provider-Specific Extra Fields
 
@@ -428,6 +433,22 @@ python antigravity.py --json
 
 - Config: `~/.agent-usage/config.toml`
 - Cache: `~/.agent-usage/cache.json`
+- API Log: `~/.agent-usage/api_calls.log`
+
+## API Call Logging
+
+All API calls are logged to `~/.agent-usage/api_calls.log` for monitoring frequency and debugging.
+
+Log format: `TIMESTAMP | PROVIDER@HOST | REASON | STATUS | ERROR`
+
+Example log entries:
+```
+2026-04-10 10:22:08 | codex@local | api_called | OK
+2026-04-10 10:22:09 | claude@local | api_called | OK
+2026-04-10 10:22:13 | gemini@local | api_called | FAIL | Token expired
+```
+
+Use `--log N` to view last N calls or `--log-all` for complete history.
 
 ## Requirements
 

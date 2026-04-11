@@ -39,17 +39,24 @@ def fetch_remote_provider(host: str, ssh_alias: str, provider: str) -> Dict:
             check=False,
         )
 
-        subprocess.run(
-            [
-                "scp",
-                "-o",
-                f"ConnectTimeout={SSH_TIMEOUT}",
-                str(script_path),
-                f"{ssh_alias}:{REMOTE_DIR}/",
-            ],
-            timeout=SCP_TIMEOUT,
-            check=True,
-        )
+        base_path = SCRIPT_DIR / "base.py"
+        token_tracker_path = Path(__file__).parent / "token_tracker.py"
+
+        files_to_copy = [script_path, base_path, token_tracker_path]
+
+        for file_path in files_to_copy:
+            if file_path.exists():
+                subprocess.run(
+                    [
+                        "scp",
+                        "-o",
+                        f"ConnectTimeout={SSH_TIMEOUT}",
+                        str(file_path),
+                        f"{ssh_alias}:{REMOTE_DIR}/",
+                    ],
+                    timeout=SCP_TIMEOUT,
+                    check=True,
+                )
 
         result = subprocess.run(
             [

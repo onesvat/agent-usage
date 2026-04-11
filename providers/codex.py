@@ -81,6 +81,12 @@ class CodexRPCClient:
         )
         time.sleep(0.5)
 
+        if self.proc.poll() is not None:
+            stderr_output = self.proc.stderr.read().decode()
+            if "node" in stderr_output and "No such file or directory" in stderr_output:
+                raise FileNotFoundError("Node.js runtime not found")
+            raise RuntimeError(f"Codex process exited immediately: {stderr_output}")
+
     def send_request(self, method: str, params: dict = None) -> dict:
         if not self.proc:
             raise RuntimeError("Process not started")
@@ -230,7 +236,15 @@ def fetch_codex_usage(host: str = "local", timeout: int = 15) -> ProviderOutput:
             error=None,
         )
 
-    except FileNotFoundError:
+    except FileNotFoundError as e:
+        if "Node.js" in str(e):
+            return create_error_output(
+                "codex",
+                host,
+                "runtime_not_found",
+                "Node.js runtime not found (required by codex CLI)",
+                False,
+            )
         return create_error_output(
             "codex", host, "process_not_found", "codex CLI not found", True
         )

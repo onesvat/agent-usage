@@ -7,7 +7,7 @@ CONFIG_FILE = CONFIG_DIR / "config.toml"
 
 DEFAULT_CONFIG = {
     "hosts": {"local": {"providers": ["codex", "claude", "gemini"]}},
-    "cache": {"ttl_minutes": 30, "min_api_interval_seconds": 60},
+    "cache": {"ttl_minutes": 30, "min_api_interval_seconds": 300},
     "defaults": {"providers": ["codex", "claude", "gemini"]},
 }
 
@@ -81,7 +81,7 @@ providers = ["codex", "claude", "gemini"]
 [cache]
 ttl_minutes = 30
 # Minimum seconds between API calls (prevents rate limits from frequent polls)
-min_api_interval_seconds = 60
+min_api_interval_seconds = 300
 
 [defaults]
 providers = ["codex", "claude", "gemini"]

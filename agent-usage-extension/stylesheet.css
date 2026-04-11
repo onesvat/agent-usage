@@ -1,41 +1,45 @@
-/* ═══════════════════════════════════════════════════════
-   Agent Usage – GNOME Shell Extension Stylesheet
-   ═══════════════════════════════════════════════════════ */
+/* Agent Usage - GNOME Shell Extension */
 
-/* ── Panel bar ────────────────────────────────────────── */
+/* Panel */
 
 .au-panel-box {
-    spacing: 10px;
-    padding: 0 4px;
+    spacing: 12px;
+    padding: 0 5px;
 }
 
 .au-panel-label {
     font-size: 13px;
-    font-weight: 500;
-    color: #dcdcdc;
-}
-
-.au-panel-error {
-    color: #ef5350;
     font-weight: 600;
+    color: #d7dbe1;
 }
 
-.au-panel-warn {
-    color: #fbc02d;
-    font-weight: 600;
+.au-panel-label-ok {
+    color: #d7dbe1;
 }
 
-/* ── Dropdown shell ───────────────────────────────────── */
+.au-panel-label-warning {
+    color: #f0bc61;
+}
+
+.au-panel-label-critical {
+    color: #ef8e7c;
+}
+
+.au-panel-label-error {
+    color: #f16d63;
+}
+
+/* Popup shell */
 
 .au-dropdown .popup-menu-content {
-    background-color: #212125;
-    border: 1px solid rgba(255, 255, 255, 0.05);
-    border-radius: 14px;
-    padding: 6px 0;
-    min-width: 380px;
+    background-color: #1f2126;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 16px;
+    padding: 8px 0;
+    min-width: 408px;
 }
 
-/* ── Title ────────────────────────────────────────────── */
+/* Title */
 
 .au-title-box {
     spacing: 8px;
@@ -45,167 +49,245 @@
 .au-title {
     font-size: 16px;
     font-weight: 700;
-    color: #ffffff;
+    color: #f6f7f9;
+}
+
+.au-title-meta {
+    font-size: 11px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.42);
 }
 
 .au-scope-badge {
     font-size: 11px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.45);
-    background-color: rgba(255, 255, 255, 0.06);
-    border-radius: 4px;
-    padding: 2px 7px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.58);
+    background-color: rgba(255, 255, 255, 0.07);
+    border-radius: 999px;
+    padding: 3px 8px;
 }
 
-/* ── Status summary ───────────────────────────────────── */
+/* Summary */
 
 .au-status-box {
-    padding: 6px 18px 6px;
-    spacing: 3px;
+    padding: 6px 18px 8px;
+    spacing: 4px;
 }
 
 .au-status-heading {
     font-size: 13px;
     font-weight: 700;
-    letter-spacing: 0.6px;
+    letter-spacing: 0.3px;
 }
 
-.au-status-ok    { color: #66bb6a; }
-.au-status-warn  { color: #ffa726; }
-.au-status-crit  { color: #ef5350; }
+.au-status-ok {
+    color: #73c88f;
+}
+
+.au-status-warn {
+    color: #f0bc61;
+}
+
+.au-status-crit {
+    color: #ef8e7c;
+}
 
 .au-status-detail {
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.46);
 }
 
-/* ── Provider cards ───────────────────────────────────── */
+/* Provider cards */
 
 .au-card-item {
     padding: 0;
 }
 
 .au-card {
-    padding: 10px 18px;
-    spacing: 6px;
+    padding: 11px 18px 12px;
+    spacing: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.au-card-ok {
+    background-color: rgba(255, 255, 255, 0.01);
+}
+
+.au-card-warning {
+    background-color: rgba(240, 188, 97, 0.035);
+}
+
+.au-card-critical {
+    background-color: rgba(241, 109, 99, 0.05);
+}
+
+.au-card-error {
+    background-color: rgba(241, 109, 99, 0.07);
 }
 
 .au-card-header {
-    spacing: 4px;
+    spacing: 5px;
+}
+
+.au-card-header-top {
+    spacing: 6px;
+}
+
+.au-card-dot {
+    font-size: 11px;
+    padding-top: 1px;
+}
+
+.au-card-dot-ok {
+    color: #73c88f;
+}
+
+.au-card-dot-warning {
+    color: #f0bc61;
+}
+
+.au-card-dot-critical {
+    color: #ef8e7c;
+}
+
+.au-card-dot-error {
+    color: #f16d63;
 }
 
 .au-card-name {
     font-size: 14px;
-    font-weight: 600;
-    color: #e8e8e8;
+    font-weight: 700;
+    color: #edf1f6;
 }
 
-.au-card-error {
+.au-card-meta {
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.42);
+}
+
+.au-card-error-text {
     font-size: 12px;
-    color: #ef5350;
-    padding-left: 8px;
+    color: #f3a49a;
 }
 
-.au-limit-badge {
+.au-badge {
     font-size: 11px;
     font-weight: 700;
-    color: #ef5350;
-    background-color: rgba(239, 83, 80, 0.12);
-    border-radius: 4px;
-    padding: 1px 6px;
+    border-radius: 999px;
+    padding: 2px 8px;
 }
 
-/* ── Usage rows ───────────────────────────────────────── */
+.au-badge-ok {
+    color: #7fd39a;
+    background-color: rgba(115, 200, 143, 0.12);
+}
+
+.au-badge-critical {
+    color: #ef9a8a;
+    background-color: rgba(239, 142, 124, 0.13);
+}
+
+.au-badge-error {
+    color: #f7aaa2;
+    background-color: rgba(241, 109, 99, 0.15);
+}
+
+/* Usage rows */
 
 .au-row-wrap {
-    spacing: 2px;
+    spacing: 3px;
 }
 
 .au-row {
     spacing: 10px;
-    padding: 3px 0;
+    padding: 2px 0;
 }
 
 .au-row-label {
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
     min-width: 70px;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(255, 255, 255, 0.62);
 }
 
 .au-bar {
     border-radius: 6px;
-    min-width: 140px;
+    min-width: 156px;
 }
 
 .au-row-pct {
     font-size: 14px;
     font-weight: 700;
-    min-width: 42px;
+    min-width: 44px;
     text-align: right;
-    color: #ffffff;
 }
 
-/* ── Sub-info ─────────────────────────────────────────── */
+.au-row-pct-ok {
+    color: #eef2f6;
+}
+
+.au-row-pct-warning {
+    color: #f3cb7b;
+}
+
+.au-row-pct-critical {
+    color: #f3a49a;
+}
 
 .au-row-sub {
     spacing: 12px;
     padding-left: 70px;
-    padding-top: 1px;
 }
 
 .au-row-resets {
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.3);
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.38);
 }
 
 .au-row-limit {
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
-    color: #ef5350;
+    color: #ef9a8a;
 }
 
-/* ── Model usage ──────────────────────────────────────── */
+/* Supporting detail */
 
 .au-model-box {
-    spacing: 3px;
+    spacing: 4px;
     padding-top: 8px;
-    margin-top: 4px;
+    margin-top: 2px;
 }
 
 .au-model-header {
-    font-size: 12px;
-    font-weight: 600;
-    color: rgba(255, 255, 255, 0.5);
-    padding-top: 2px;
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(255, 255, 255, 0.54);
 }
 
 .au-model-row {
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.35);
-    padding-left: 12px;
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.38);
+    padding-left: 10px;
 }
 
-/* ── Extra info ───────────────────────────────────────── */
-
 .au-extra-box {
-    spacing: 2px;
+    spacing: 3px;
     padding-top: 4px;
 }
 
 .au-extra-text {
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.4);
+    font-size: 11px;
+    color: rgba(255, 255, 255, 0.42);
 }
 
-/* ── Action items ─────────────────────────────────────── */
+/* Actions */
 
 .au-action-label {
     font-size: 14px;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(255, 255, 255, 0.75);
 }
 
-/* ── Separators ───────────────────────────────────────── */
+/* Separators */
 
 .popup-separator-menu-item .popup-separator-menu-item-separator {
     background-color: rgba(255, 255, 255, 0.06);
