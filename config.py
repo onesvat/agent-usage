@@ -9,6 +9,14 @@ DEFAULT_CONFIG = {
     "hosts": {"local": {"providers": ["codex", "claude", "gemini"]}},
     "cache": {"ttl_minutes": 30, "min_api_interval_seconds": 300},
     "defaults": {"providers": ["codex", "claude", "gemini"]},
+    "extension": {
+        "refresh_minutes": 10,
+        "initials": {
+            "claude": "CL",
+            "gemini": "GE",
+            "codex": "CO"
+        }
+    }
 }
 
 
@@ -26,12 +34,20 @@ def load_config() -> Dict:
         with open(CONFIG_FILE, "rb") as f:
             config = tomllib.load(f)
 
+        # Merge with defaults
         if "hosts" not in config:
             config["hosts"] = DEFAULT_CONFIG["hosts"]
         if "cache" not in config:
             config["cache"] = DEFAULT_CONFIG["cache"]
         if "defaults" not in config:
             config["defaults"] = DEFAULT_CONFIG["defaults"]
+        if "extension" not in config:
+            config["extension"] = DEFAULT_CONFIG["extension"]
+        else:
+            if "refresh_minutes" not in config["extension"]:
+                config["extension"]["refresh_minutes"] = DEFAULT_CONFIG["extension"]["refresh_minutes"]
+            if "initials" not in config["extension"]:
+                config["extension"]["initials"] = DEFAULT_CONFIG["extension"]["initials"]
 
         return config
     except Exception:
@@ -85,6 +101,16 @@ min_api_interval_seconds = 300
 
 [defaults]
 providers = ["codex", "claude", "gemini"]
+
+[extension]
+# GNOME Extension refresh interval in minutes
+refresh_minutes = 10
+
+# Initials for the taskbar (provider name to string)
+[extension.initials]
+claude = "CL"
+gemini = "GE"
+codex = "CO"
 """
 
     with open(CONFIG_FILE, "w") as f:

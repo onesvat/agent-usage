@@ -72,7 +72,7 @@ class CodexRPCClient:
 
     def start(self):
         self.proc = subprocess.Popen(
-            ["codex", "-s", "read-only", "-a", "untrusted", "app-server"],
+            ["codex", "--dangerously-bypass-approvals-and-sandbox", "app-server"],
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,

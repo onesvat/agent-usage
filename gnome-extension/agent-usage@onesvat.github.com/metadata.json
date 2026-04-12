@@ -1,0 +1,11 @@
+{
+  "name": "Agent Usage",
+  "description": "Shows agent-usage statistics in the top bar.",
+  "uuid": "agent-usage@onesvat.github.com",
+  "shell-version": [
+    "46",
+    "47",
+    "48",
+    "49"
+  ]
+}

@@ -16,6 +16,7 @@ from config import (
     get_ssh_alias,
     is_remote_host,
     create_default_config,
+    DEFAULT_CONFIG,
 )
 from cache import (
     load_cache,
@@ -391,10 +392,13 @@ def main():
             result = check_provider(config, cache, host, provider, args.refresh)
             results.append(result)
 
-    save_cache(cache)
-
     if args.json:
-        print(json.dumps(results, indent=2))
+        save_cache(cache)
+        output_data = {
+            "results": results,
+            "config": config.get("extension", DEFAULT_CONFIG["extension"])
+        }
+        print(json.dumps(output_data, indent=2))
     else:
         for i, result in enumerate(results):
             is_last = i == len(results) - 1
