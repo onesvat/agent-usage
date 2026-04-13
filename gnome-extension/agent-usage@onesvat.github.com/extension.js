@@ -22,16 +22,7 @@ export default class AgentUsageExtension extends Extension {
         Main.panel.addToStatusArea(this.uuid, this._indicator);
 
         this._refreshMinutes = 10;
-        this._dotPalette = [
-            '#ff6b6b',
-            '#4ecdc4',
-            '#ffd166',
-            '#6ea8fe',
-            '#95d46b',
-            '#f78fb3',
-            '#ff9f43',
-            '#a29bfe',
-        ];
+        this._initialsMap = {};
 
         this._updateData();
         
@@ -107,6 +98,8 @@ export default class AgentUsageExtension extends Extension {
                     this._refreshMinutes = config.refresh_minutes;
                     this._setupTimeout();
                 }
+
+                this._initialsMap = config.initials || {};
                 
                 this._refreshUI(results);
             } else {
@@ -124,169 +117,209 @@ export default class AgentUsageExtension extends Extension {
         this._box.add_child(new St.Label({ text: '🤖 Err', y_align: Clutter.ActorAlign.CENTER }));
     }
 
-    _getProviderKey(item) {
-        return `${item.provider.toLowerCase()}:${item.host}`;
-    }
+    _getProviderInitials(provider, host) {
+        const normalizedProvider = (provider || '').toLowerCase();
+        const normalizedHost = (host || 'local').toLowerCase();
+        const hostSpecificInitials = this._initialsMap[`${normalizedProvider}@${normalizedHost}`];
+        const configuredInitials = this._initialsMap[normalizedProvider];
 
-    _getProviderColor(key) {
-        let hash = 0;
-        for (const char of key) {
-            hash = ((hash << 5) - hash) + char.charCodeAt(0);
-            hash |= 0;
+        if (hostSpecificInitials) {
+            return hostSpecificInitials.toUpperCase();
         }
 
-        return this._dotPalette[Math.abs(hash) % this._dotPalette.length];
+        if (configuredInitials) {
+            return configuredInitials.toUpperCase();
+        }
+
+        return normalizedProvider.slice(0, 2).toUpperCase();
     }
 
-    _getCompactReset(resetText) {
-        if (!resetText) return '';
-        if (resetText === 'now') return '0m';
+    _getUsageColor(percent) {
+        if (percent === null || percent === undefined) return '';
+        if (percent < 20) return 'color: #ff5555;'; // Red
+        if (percent < 40) return 'color: #f1fa8c;'; // Yellow
+        return '';
+    }
 
-        const match = resetText.match(/(\d+)\s*([dhm])/i);
-        return match ? `${match[1]}${match[2].toLowerCase()}` : '';
+    _formatReset(ts, resetsIn) {
+        if (!ts) return resetsIn || 'Unlimited';
+        const date = new Date(ts * 1000);
+        const now = new Date();
+        const diffMs = date - now;
+        const diffHours = diffMs / (1000 * 60 * 60);
+
+        if (diffHours < 24) {
+            const hh = date.getHours().toString().padStart(2, '0');
+            const mm = date.getMinutes().toString().padStart(2, '0');
+            return `${hh}:${mm} - ${resetsIn}`;
+        } else {
+            const day = date.getDate();
+            const month = date.toLocaleString('default', { month: 'short' });
+            return `${day} ${month} - ${resetsIn}`;
+        }
+    }
+
+    _groupGemini(item) {
+        if (item.provider !== 'gemini' || !item.usage?.extra?.model_quotas) return null;
+        
+        const quotas = item.usage.extra.model_quotas;
+        const proModels = quotas.filter(q => q.model_id.toLowerCase().includes('pro'));
+        const otherModels = quotas.filter(q => !q.model_id.toLowerCase().includes('pro'));
+        
+        // Take first pro model as representative for main display if available
+        const mainPro = proModels.length > 0 ? proModels[0] : null;
+        
+        return {
+            pro: mainPro,
+            others: otherModels
+        };
     }
 
     _refreshUI(data) {
-        if (!this._indicator) return;
+        if (!this._indicator || !this._box) return;
 
-        // Keep the "Refresh Now" and initial separator (index 0 and 1)
+        // Clear existing menu items and box
         let menuItems = this._indicator.menu._getMenuItems();
         for (let i = 2; i < menuItems.length; i++) {
             menuItems[i].destroy();
         }
-
         this._box.destroy_all_children();
 
-        // 1. Quota List (agent-usage) - AGENT STATUS HEADER
         let statusHeader = new PopupMenu.PopupMenuItem('AGENT STATUS / QUOTAS', { reactive: false });
         statusHeader.label.style = 'font-weight: bold; color: #888; font-size: 0.8em;';
         this._indicator.menu.addMenuItem(statusHeader);
 
-        let providers = [];
-        for (let item of data) {
-            let wl = item.usage?.weekly?.percent_left ?? 100;
-            let sl = item.usage?.session?.percent_left ?? 100;
+        let panelDisplays = [];
+
+        for (let item of (data || [])) {
+            const providerInitials = this._getProviderInitials(item.provider, item.host);
+            const geminiGroups = this._groupGemini(item);
             
-            let percent = wl;
-            let reset = item.usage?.weekly?.resets_in ?? '';
-            
-            if (sl < wl) {
-                percent = sl;
-                reset = item.usage?.session?.resets_in ?? '';
+            let dailyVal = item.usage?.session?.percent_left;
+            let weeklyVal = item.usage?.weekly?.percent_left;
+            let dailyReset = this._formatReset(item.usage?.session?.resets_at_ts, item.usage?.session?.resets_in);
+            let weeklyReset = this._formatReset(item.usage?.weekly?.resets_at_ts, item.usage?.weekly?.resets_in);
+
+            // Special handling for Gemini Pro
+            if (geminiGroups && geminiGroups.pro) {
+                dailyVal = geminiGroups.pro.percent_left;
+                dailyReset = this._formatReset(null, geminiGroups.pro.reset_description);
             }
 
-            const providerKey = this._getProviderKey(item);
-            const compactReset = this._getCompactReset(reset);
-            let hasModelUsage = false;
-
-            // MENU ITEM
-            let menuTitle = `${item.provider.toUpperCase()}${item.host !== 'local' ? ` @${item.host}` : ''}`;
-            if (percent < 100) menuTitle += `: ${Math.round(percent)}%`;
+            // MENU ITEM CONSTRUCTION
+            const hostSuffix = (item.host && item.host !== 'local') ? ` @${item.host}` : '';
+            let itemMenu = new PopupMenu.PopupSubMenuMenuItem(`${(item.provider || 'unknown').toUpperCase()} (${providerInitials})${hostSuffix}`);
             
-            let itemMenu = new PopupMenu.PopupSubMenuMenuItem(menuTitle);
-            
-            // Limit info
-            if (item.usage?.session) {
-                itemMenu.menu.addMenuItem(new PopupMenu.PopupMenuItem(`Session Quota: ${Math.round(sl)}% (${item.usage.session.resets_in})`));
-            }
-            if (item.usage?.weekly) {
-                itemMenu.menu.addMenuItem(new PopupMenu.PopupMenuItem(`Weekly Quota: ${Math.round(wl)}% (${item.usage.weekly.resets_in})`));
-            }
-            if (!item.usage?.session && !item.usage?.weekly) {
-                itemMenu.menu.addMenuItem(new PopupMenu.PopupMenuItem(`Quota: 100% (Unlimited/Full)`));
+            // 1. Account Info (Priority)
+            if (item.account?.email || item.account?.plan) {
+                const plan = item.account.plan ? ` [${item.account.plan}]` : '';
+                const email = item.account.email || 'Unknown Account';
+                let accItem = new PopupMenu.PopupMenuItem(`📧 ${email}${plan}`, { reactive: false });
+                accItem.label.style = 'font-weight: bold; font-size: 0.9em;';
+                itemMenu.menu.addMenuItem(accItem);
+                itemMenu.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
             }
 
-            // Model usage details
-            if (item.usage?.extra?.model_usage) {
-                let usage = item.usage.extra.model_usage;
-                if ((usage.session && usage.session.length > 0) || (usage.weekly && usage.weekly.length > 0)) {
-                    hasModelUsage = true;
+            if (item.status === 'error') {
+                itemMenu.menu.addMenuItem(new PopupMenu.PopupMenuItem(`❌ Error: ${item.error?.message || 'Unknown error'}`));
+            } else {
+                // 2. Main Quotas
+                if (dailyVal !== undefined && dailyVal !== null) {
+                    let dItem = new PopupMenu.PopupMenuItem(`📅 Daily:  ${Math.round(dailyVal)}% | ${dailyReset}`, { reactive: false });
+                    dItem.label.style = this._getUsageColor(dailyVal);
+                    itemMenu.menu.addMenuItem(dItem);
                 }
-                
-                let addUsage = (type, list) => {
-                    if (!list || list.length === 0) return;
-                    itemMenu.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-                    let header = new PopupMenu.PopupMenuItem(`${type.toUpperCase()} USAGE`, { reactive: false });
-                    header.label.style = 'font-weight: bold; font-size: 0.7em; color: #777;';
-                    itemMenu.menu.addMenuItem(header);
-                    
-                    for (let m of list) {
-                        let cost = m.cost_usd !== undefined ? `$${m.cost_usd.toFixed(2)}` : '$0.00';
-                        let tokens = `In: ${m.input_tokens.toLocaleString()} | Out: ${m.output_tokens.toLocaleString()}`;
-                        itemMenu.menu.addMenuItem(new PopupMenu.PopupMenuItem(`${m.model}: ${cost}`));
-                        let details = new PopupMenu.PopupMenuItem(`   ${tokens}`);
-                        details.label.style = 'font-size: 0.9em; color: #999;';
-                        itemMenu.menu.addMenuItem(details);
+                if (weeklyVal !== undefined && weeklyVal !== null) {
+                    let wItem = new PopupMenu.PopupMenuItem(`📅 Weekly: ${Math.round(weeklyVal)}% | ${weeklyReset}`, { reactive: false });
+                    wItem.label.style = this._getUsageColor(weeklyVal);
+                    itemMenu.menu.addMenuItem(wItem);
+                }
+
+                // 3. Gemini Others (Collapsible)
+                if (geminiGroups && geminiGroups.others && geminiGroups.others.length > 0) {
+                    let othersSub = new PopupMenu.PopupSubMenuMenuItem(`📂 Other Gemini Models (${geminiGroups.others.length})`);
+                    geminiGroups.others.forEach(m => {
+                        let mPercent = m.percent_left !== undefined ? m.percent_left : 100;
+                        let mItem = new PopupMenu.PopupMenuItem(`${m.model_id}: ${Math.round(mPercent)}% (${m.reset_description || 'N/A'})`, { reactive: false });
+                        mItem.label.style = 'font-size: 0.9em;' + this._getUsageColor(mPercent);
+                        othersSub.menu.addMenuItem(mItem);
+                    });
+                    itemMenu.menu.addMenuItem(othersSub);
+                }
+
+                // 4. Token Usage (Collapsible)
+                if (item.usage?.extra?.model_usage) {
+                    const usage = item.usage.extra.model_usage;
+                    if ((usage.session && usage.session.length > 0) || (usage.weekly && usage.weekly.length > 0)) {
+                        let tokenSub = new PopupMenu.PopupSubMenuMenuItem('📂 Token Usage Details');
+                        let addTokenItems = (type, list) => {
+                            if (!list || list.length === 0) return;
+                            let header = new PopupMenu.PopupMenuItem(`--- ${type.toUpperCase()} ---`, { reactive: false });
+                            header.label.style = 'font-weight: bold; font-size: 0.7em; color: #777;';
+                            tokenSub.menu.addMenuItem(header);
+                            for (let m of list) {
+                                let cost = m.cost_usd !== undefined ? `$${m.cost_usd.toFixed(2)}` : '$0.00';
+                                tokenSub.menu.addMenuItem(new PopupMenu.PopupMenuItem(`${m.model}: ${cost}`, { reactive: false }));
+                                let details = new PopupMenu.PopupMenuItem(`   In: ${(m.input_tokens || 0).toLocaleString()} | Out: ${(m.output_tokens || 0).toLocaleString()}`, { reactive: false });
+                                details.label.style = 'font-size: 0.8em; color: #999;';
+                                tokenSub.menu.addMenuItem(details);
+                            }
+                        };
+                        addTokenItems('Session', usage.session);
+                        addTokenItems('Weekly', usage.weekly);
+                        itemMenu.menu.addMenuItem(tokenSub);
                     }
-                };
-
-                addUsage('Session', usage.session);
-                addUsage('Weekly', usage.weekly);
-            } else if (item.status === 'error') {
-                itemMenu.menu.addMenuItem(new PopupMenu.PopupMenuItem(`Error: ${item.error?.message || 'Unknown'}`));
+                }
             }
-
-            providers.push({
-                provider: item.provider.toLowerCase(),
-                host: item.host,
-                percent: percent,
-                reset: reset,
-                compactReset: compactReset,
-                usage: item.usage,
-                status: item.status,
-                hasModelUsage: hasModelUsage,
-                color: this._getProviderColor(providerKey)
-            });
 
             this._indicator.menu.addMenuItem(itemMenu);
+
+            // PANEL (TASKBAR) PREP
+            if (item.status === 'active') {
+                const hasUsage = (dailyVal !== undefined && dailyVal < 100) || (weeklyVal !== undefined && weeklyVal < 100);
+                if (hasUsage) {
+                    panelDisplays.push({
+                        initials: providerInitials,
+                        daily: dailyVal,
+                        weekly: weeklyVal
+                    });
+                }
+            }
         }
 
-        // 3. Taskbar display
-        let finalDisplay = providers.filter(p => p.percent < 100 || p.hasModelUsage);
-        
-        if (finalDisplay.length === 0) {
-            this._box.destroy_all_children();
+        // Render Panel
+        if (panelDisplays.length === 0) {
             this._box.add_child(new St.Label({ text: '🤖', y_align: Clutter.ActorAlign.CENTER }));
-            return;
+        } else {
+            panelDisplays.forEach((p, i) => {
+                let itemBox = new St.BoxLayout({ vertical: false, y_align: Clutter.ActorAlign.CENTER });
+                if (i > 0) itemBox.set_style('margin-left: 10px;');
+
+                itemBox.add_child(new St.Label({ 
+                    text: p.initials, 
+                    style: 'font-weight: bold; margin-right: 4px;' 
+                }));
+
+                let dailyStyle = this._getUsageColor(p.daily);
+                let weeklyStyle = this._getUsageColor(p.weekly);
+
+                if (p.daily !== undefined && p.daily !== null && p.weekly !== undefined && p.weekly !== null) {
+                    // C 100·37% format
+                    let dLabel = new St.Label({ text: Math.round(p.daily).toString(), style: dailyStyle });
+                    let sepLabel = new St.Label({ text: '·', style: 'margin: 0 1px;' });
+                    let wLabel = new St.Label({ text: `${Math.round(p.weekly)}%`, style: weeklyStyle });
+                    itemBox.add_child(dLabel);
+                    itemBox.add_child(sepLabel);
+                    itemBox.add_child(wLabel);
+                } else {
+                    let val = (p.daily !== undefined && p.daily !== null) ? p.daily : p.weekly;
+                    let color = (p.daily !== undefined && p.daily !== null) ? dailyStyle : weeklyStyle;
+                    if (val !== undefined && val !== null) {
+                        itemBox.add_child(new St.Label({ text: `${Math.round(val)}%`, style: color }));
+                    }
+                }
+                this._box.add_child(itemBox);
+            });
         }
-
-        finalDisplay.forEach((p, index) => {
-            let usageColor = '';
-            if (p.percent < 20) usageColor = 'color: #ff5555;';
-            else if (p.percent < 40) usageColor = 'color: #f1fa8c;';
-
-            let itemBox = new St.BoxLayout({
-                vertical: false,
-                y_align: Clutter.ActorAlign.CENTER,
-            });
-
-            if (index > 0) {
-                itemBox.set_style('margin-left: 8px;');
-            }
-
-            let dotLabel = new St.Label({
-                text: '●',
-                y_align: Clutter.ActorAlign.CENTER,
-                style: `color: ${p.color}; margin-right: 4px;`,
-            });
-
-            let labelText = '';
-            if (p.percent < 100) {
-                labelText = `${Math.round(p.percent)}%`;
-                if (p.compactReset) labelText += ` ${p.compactReset}`;
-            } else {
-                labelText = 'ACT';
-            }
-
-            let infoLabel = new St.Label({ 
-                text: labelText, 
-                y_align: Clutter.ActorAlign.CENTER,
-                style: usageColor
-            });
-
-            itemBox.add_child(dotLabel);
-            itemBox.add_child(infoLabel);
-            this._box.add_child(itemBox);
-        });
     }
 }

@@ -14,7 +14,7 @@ DEFAULT_CONFIG = {
         "initials": {
             "claude": "CL",
             "gemini": "GE",
-            "codex": "CO"
+            "codex": "CO",
         }
     }
 }
@@ -107,6 +107,7 @@ providers = ["codex", "claude", "gemini"]
 refresh_minutes = 10
 
 # Initials for the taskbar (provider name to string)
+# Host-specific overrides can use quoted "provider@host" keys.
 [extension.initials]
 claude = "CL"
 gemini = "GE"

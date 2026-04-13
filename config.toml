@@ -17,3 +17,15 @@ ttl_minutes = 30
 
 [defaults]
 providers = ["codex", "claude", "gemini"]
+
+[extension]
+# GNOME Extension refresh interval in minutes
+refresh_minutes = 10
+
+# Initials for the taskbar (provider name to string)
+# Host-specific overrides can use quoted "provider@host" keys.
+[extension.initials]
+claude = "CL"
+gemini = "GE"
+codex = "CO"
+"codex@htpc" = "H:CO"
