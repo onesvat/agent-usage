@@ -43,6 +43,9 @@ install-extension:
 	@EXT_DIR=~/.local/share/gnome-shell/extensions/agent-usage@onesvat.github.com; \
 	mkdir -p $$EXT_DIR; \
 	cp -r gnome-extension/agent-usage@onesvat.github.com/* $$EXT_DIR/; \
+	if [ -d $$EXT_DIR/schemas ]; then \
+		glib-compile-schemas $$EXT_DIR/schemas/; \
+	fi; \
 	echo "✓ Extension installed to $$EXT_DIR"; \
 	echo "✓ Restart GNOME Shell (Alt+F2, then type 'r') or logout/login"; \
 	echo "✓ Enable extension: gnome-extensions enable agent-usage@onesvat.github.com"

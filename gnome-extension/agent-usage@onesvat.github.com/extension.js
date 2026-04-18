@@ -10,6 +10,28 @@ import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
 
 export default class AgentUsageExtension extends Extension {
     enable() {
+        this._settings = this.getSettings();
+        this._refreshMinutes = 10;
+        this._initialsMap = {};
+
+        this._createIndicator();
+        this._addToPanel();
+        
+        this._settingsId = this._settings.connect('changed::position', () => {
+            const prevIndicator = this._indicator;
+            this._createIndicator();
+            this._addToPanel();
+            if (prevIndicator) {
+                prevIndicator.destroy();
+            }
+            this._updateData();
+        });
+
+        this._updateData();
+        this._setupTimeout();
+    }
+
+    _createIndicator() {
         this._indicator = new PanelMenu.Button(0.0, this.metadata.name, false);
         
         this._box = new St.BoxLayout({
@@ -18,22 +40,22 @@ export default class AgentUsageExtension extends Extension {
         });
         
         this._indicator.add_child(this._box);
-        
-        Main.panel.addToStatusArea(this.uuid, this._indicator);
-
-        this._refreshMinutes = 10;
-        this._initialsMap = {};
-
-        this._updateData();
-        
-        this._setupTimeout();
 
         this._refreshItem = new PopupMenu.PopupMenuItem('Refresh Now');
         this._refreshItem.connect('activate', () => {
-            this._updateData();
+            this._refreshItem.label.set_text('Refreshing...');
+            this._updateData(true).then(() => {
+                this._refreshItem.label.set_text('Refresh Now');
+            });
         });
         this._indicator.menu.addMenuItem(this._refreshItem);
         this._indicator.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+    }
+
+    _addToPanel() {
+        const position = this._settings.get_string('position');
+        const index = this._settings.get_int('position-index');
+        Main.panel.addToStatusArea(this.uuid, this._indicator, index, position);
     }
 
     _setupTimeout() {
@@ -47,6 +69,10 @@ export default class AgentUsageExtension extends Extension {
     }
 
     disable() {
+        if (this._settingsId) {
+            this._settings.disconnect(this._settingsId);
+            this._settingsId = null;
+        }
         if (this._timeoutId) {
             GLib.source_remove(this._timeoutId);
             this._timeoutId = null;
@@ -56,6 +82,7 @@ export default class AgentUsageExtension extends Extension {
             this._indicator.destroy();
             this._indicator = null;
         }
+        this._settings = null;
     }
 
     _runCommand(argv) {
@@ -86,9 +113,10 @@ export default class AgentUsageExtension extends Extension {
         });
     }
 
-    async _updateData() {
+    async _updateData(force = false) {
         try {
-            const agentData = await this._runCommand(['bash', '-lc', 'agent-usage --json']);
+            const args = force ? ['bash', '-lc', 'agent-usage --json --force'] : ['bash', '-lc', 'agent-usage --json'];
+            const agentData = await this._runCommand(args);
 
             if (agentData) {
                 let results = agentData.results || agentData;
@@ -206,77 +234,75 @@ export default class AgentUsageExtension extends Extension {
                 dailyReset = this._formatReset(null, geminiGroups.pro.reset_description);
             }
 
-            // MENU ITEM CONSTRUCTION
+            // MENU ITEM CONSTRUCTION (FLAT LIST - STANDARD FONTS)
             const hostSuffix = (item.host && item.host !== 'local') ? ` @${item.host}` : '';
-            let itemMenu = new PopupMenu.PopupSubMenuMenuItem(`${(item.provider || 'unknown').toUpperCase()} (${providerInitials})${hostSuffix}`);
+            const planStr = item.account?.plan ? ` [${item.account.plan}]` : '';
+            const emailStr = item.account?.email ? ` - ${item.account.email}${planStr}` : '';
             
-            // 1. Account Info (Priority)
-            if (item.account?.email || item.account?.plan) {
-                const plan = item.account.plan ? ` [${item.account.plan}]` : '';
-                const email = item.account.email || 'Unknown Account';
-                let accItem = new PopupMenu.PopupMenuItem(`📧 ${email}${plan}`, { reactive: false });
-                accItem.label.style = 'font-weight: bold; font-size: 0.9em;';
-                itemMenu.menu.addMenuItem(accItem);
-                itemMenu.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
-            }
+            // Combined Header: PROVIDER (INIT) - email [plan]
+            let headerText = `${(item.provider || 'unknown').toUpperCase()} (${providerInitials})${hostSuffix}${emailStr}`;
+            let providerHeader = new PopupMenu.PopupMenuItem(headerText, { reactive: false });
+            providerHeader.label.style = 'font-weight: bold;'; 
+            this._indicator.menu.addMenuItem(providerHeader);
 
             if (item.status === 'error') {
-                itemMenu.menu.addMenuItem(new PopupMenu.PopupMenuItem(`❌ Error: ${item.error?.message || 'Unknown error'}`));
+                this._indicator.menu.addMenuItem(new PopupMenu.PopupMenuItem(`Error: ${item.error?.message || 'Unknown error'}`));
             } else {
-                // 2. Main Quotas
+                // 2. Main Quotas (Standard fonts)
                 if (dailyVal !== undefined && dailyVal !== null) {
-                    let dItem = new PopupMenu.PopupMenuItem(`📅 Daily:  ${Math.round(dailyVal)}% | ${dailyReset}`, { reactive: false });
+                    let dItem = new PopupMenu.PopupMenuItem(`Daily:  ${Math.round(dailyVal)}% | ${dailyReset}`, { reactive: false });
                     dItem.label.style = this._getUsageColor(dailyVal);
-                    itemMenu.menu.addMenuItem(dItem);
+                    this._indicator.menu.addMenuItem(dItem);
                 }
                 if (weeklyVal !== undefined && weeklyVal !== null) {
-                    let wItem = new PopupMenu.PopupMenuItem(`📅 Weekly: ${Math.round(weeklyVal)}% | ${weeklyReset}`, { reactive: false });
+                    let wItem = new PopupMenu.PopupMenuItem(`Weekly: ${Math.round(weeklyVal)}% | ${weeklyReset}`, { reactive: false });
                     wItem.label.style = this._getUsageColor(weeklyVal);
-                    itemMenu.menu.addMenuItem(wItem);
+                    this._indicator.menu.addMenuItem(wItem);
                 }
 
                 // 3. Gemini Others (Collapsible)
                 if (geminiGroups && geminiGroups.others && geminiGroups.others.length > 0) {
-                    let othersSub = new PopupMenu.PopupSubMenuMenuItem(`📂 Other Gemini Models (${geminiGroups.others.length})`);
+                    let othersSub = new PopupMenu.PopupSubMenuMenuItem(`Other Gemini Models (${geminiGroups.others.length})`);
                     geminiGroups.others.forEach(m => {
                         let mPercent = m.percent_left !== undefined ? m.percent_left : 100;
                         let mItem = new PopupMenu.PopupMenuItem(`${m.model_id}: ${Math.round(mPercent)}% (${m.reset_description || 'N/A'})`, { reactive: false });
-                        mItem.label.style = 'font-size: 0.9em;' + this._getUsageColor(mPercent);
+                        mItem.label.style = this._getUsageColor(mPercent);
                         othersSub.menu.addMenuItem(mItem);
                     });
-                    itemMenu.menu.addMenuItem(othersSub);
+                    this._indicator.menu.addMenuItem(othersSub);
                 }
 
                 // 4. Token Usage (Collapsible)
                 if (item.usage?.extra?.model_usage) {
                     const usage = item.usage.extra.model_usage;
                     if ((usage.session && usage.session.length > 0) || (usage.weekly && usage.weekly.length > 0)) {
-                        let tokenSub = new PopupMenu.PopupSubMenuMenuItem('📂 Token Usage Details');
+                        let tokenSub = new PopupMenu.PopupSubMenuMenuItem('Token Usage Details');
                         let addTokenItems = (type, list) => {
                             if (!list || list.length === 0) return;
-                            let header = new PopupMenu.PopupMenuItem(`--- ${type.toUpperCase()} ---`, { reactive: false });
-                            header.label.style = 'font-weight: bold; font-size: 0.7em; color: #777;';
+                            let header = new PopupMenu.PopupMenuItem(`${type.toUpperCase()} USAGE`, { reactive: false });
+                            header.label.style = 'font-weight: bold; color: #777;';
                             tokenSub.menu.addMenuItem(header);
                             for (let m of list) {
                                 let cost = m.cost_usd !== undefined ? `$${m.cost_usd.toFixed(2)}` : '$0.00';
                                 tokenSub.menu.addMenuItem(new PopupMenu.PopupMenuItem(`${m.model}: ${cost}`, { reactive: false }));
-                                let details = new PopupMenu.PopupMenuItem(`   In: ${(m.input_tokens || 0).toLocaleString()} | Out: ${(m.output_tokens || 0).toLocaleString()}`, { reactive: false });
-                                details.label.style = 'font-size: 0.8em; color: #999;';
+                                let detailsText = `In: ${(m.input_tokens || 0).toLocaleString()} | Out: ${(m.output_tokens || 0).toLocaleString()}`;
+                                let details = new PopupMenu.PopupMenuItem(detailsText, { reactive: false });
+                                details.label.style = 'color: #999;';
                                 tokenSub.menu.addMenuItem(details);
                             }
                         };
                         addTokenItems('Session', usage.session);
                         addTokenItems('Weekly', usage.weekly);
-                        itemMenu.menu.addMenuItem(tokenSub);
+                        this._indicator.menu.addMenuItem(tokenSub);
                     }
                 }
             }
 
-            this._indicator.menu.addMenuItem(itemMenu);
+            this._indicator.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
             // PANEL (TASKBAR) PREP
             if (item.status === 'active') {
-                const hasUsage = (dailyVal !== undefined && dailyVal < 100) || (weeklyVal !== undefined && weeklyVal < 100);
+                const hasUsage = (dailyVal !== undefined && dailyVal <= 100) || (weeklyVal !== undefined && weeklyVal <= 100);
                 if (hasUsage) {
                     panelDisplays.push({
                         initials: providerInitials,

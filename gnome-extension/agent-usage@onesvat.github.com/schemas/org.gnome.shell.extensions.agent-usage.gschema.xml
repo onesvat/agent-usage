@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.agent-usage" path="/org/gnome/shell/extensions/agent-usage/">
+    <key name="position" type="s">
+      <default>'right'</default>
+      <summary>Panel position</summary>
+      <description>Position of the indicator in the panel: 'left', 'center', or 'right'</description>
+    </key>
+    <key name="position-index" type="i">
+      <default>0</default>
+      <summary>Position index within the box</summary>
+      <description>Index position within the selected box (0 = first)</description>
+    </key>
+  </schema>
+</schemalist>
