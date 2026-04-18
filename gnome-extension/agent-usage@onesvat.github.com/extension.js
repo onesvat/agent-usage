@@ -127,7 +127,7 @@ export default class AgentUsageExtension extends Extension {
 
     async _updateData(force = false) {
         try {
-            const args = force ? ['bash', '-lc', 'agent-usage --json --force'] : ['bash', '-lc', 'agent-usage --json'];
+            const args = force ? ['bash', '-lc', 'agent-usage --json --refresh'] : ['bash', '-lc', 'agent-usage --json'];
             const agentData = await this._runCommand(args);
 
             if (agentData) {
