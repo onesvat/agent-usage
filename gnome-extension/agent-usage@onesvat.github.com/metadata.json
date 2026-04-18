@@ -2,6 +2,7 @@
   "name": "Agent Usage",
   "description": "Shows agent-usage statistics in the top bar.",
   "uuid": "agent-usage@onesvat.github.com",
+  "settings-schema": "org.gnome.shell.extensions.agent-usage",
   "shell-version": [
     "46",
     "47",

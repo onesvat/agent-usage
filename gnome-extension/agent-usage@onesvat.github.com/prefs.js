@@ -1,8 +1,16 @@
 import Adw from 'gi://Adw';
 import Gtk from 'gi://Gtk';
-import Gio from 'gi://Gio';
 
 import { ExtensionPreferences } from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+
+const POSITIONS = [
+    { id: 'left-start', label: 'Left (leftmost)' },
+    { id: 'left-end', label: 'Left (rightmost)' },
+    { id: 'center-start', label: 'Center (leftmost)' },
+    { id: 'center-end', label: 'Center (rightmost)' },
+    { id: 'right-start', label: 'Right (leftmost)' },
+    { id: 'right-end', label: 'Right (rightmost)' },
+];
 
 export default class AgentUsagePrefs extends ExtensionPreferences {
     fillPreferencesWindow(window) {
@@ -16,37 +24,25 @@ export default class AgentUsagePrefs extends ExtensionPreferences {
         });
         page.add(group);
 
+        const current = settings.get_string('position');
+        let selectedIndex = POSITIONS.findIndex(p => p.id === current);
+        if (selectedIndex < 0) selectedIndex = POSITIONS.findIndex(p => p.id === 'right-start');
+
         const positionRow = new Adw.ComboRow({
             title: 'Position',
-            subtitle: 'Where to display the indicator in the panel',
+            subtitle: 'Where to display the indicator in the top panel',
             model: new Gtk.StringList({
-                strings: ['Left', 'Center', 'Right'],
+                strings: POSITIONS.map(p => p.label),
             }),
-            selected: this._positionToIndex(settings.get_string('position')),
+            selected: selectedIndex,
         });
         group.add(positionRow);
 
         positionRow.connect('notify::selected', () => {
-            const index = positionRow.selected;
-            settings.set_string('position', this._indexToPosition(index));
+            const id = POSITIONS[positionRow.selected]?.id;
+            if (id && id !== settings.get_string('position')) {
+                settings.set_string('position', id);
+            }
         });
-    }
-
-    _positionToIndex(position) {
-        switch (position) {
-            case 'left': return 0;
-            case 'center': return 1;
-            case 'right': return 2;
-            default: return 2;
-        }
-    }
-
-    _indexToPosition(index) {
-        switch (index) {
-            case 0: return 'left';
-            case 1: return 'center';
-            case 2: return 'right';
-            default: return 'right';
-        }
     }
 }

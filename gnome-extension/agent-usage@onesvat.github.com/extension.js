@@ -16,14 +16,14 @@ export default class AgentUsageExtension extends Extension {
 
         this._createIndicator();
         this._addToPanel();
-        
+
         this._settingsId = this._settings.connect('changed::position', () => {
-            const prevIndicator = this._indicator;
+            if (this._indicator) {
+                this._indicator.destroy();
+                this._indicator = null;
+            }
             this._createIndicator();
             this._addToPanel();
-            if (prevIndicator) {
-                prevIndicator.destroy();
-            }
             this._updateData();
         });
 
@@ -53,9 +53,21 @@ export default class AgentUsageExtension extends Extension {
     }
 
     _addToPanel() {
-        const position = this._settings.get_string('position');
-        const index = this._settings.get_int('position-index');
-        Main.panel.addToStatusArea(this.uuid, this._indicator, index, position);
+        const positionSetting = this._settings.get_string('position');
+        const [box, placement] = positionSetting.split('-');
+        const validBox = ['left', 'center', 'right'].includes(box) ? box : 'right';
+        const index = placement === 'end' ? -1 : 0;
+
+        const existing = Main.panel.statusArea[this.uuid];
+        if (existing && existing !== this._indicator) {
+            existing.destroy();
+        } else if (existing === this._indicator) {
+            delete Main.panel.statusArea[this.uuid];
+            const parent = this._indicator.container.get_parent();
+            if (parent) parent.remove_child(this._indicator.container);
+        }
+
+        Main.panel.addToStatusArea(this.uuid, this._indicator, index, validBox);
     }
 
     _setupTimeout() {
