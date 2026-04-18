@@ -174,10 +174,12 @@ export default class AgentUsageExtension extends Extension {
         return normalizedProvider.slice(0, 2).toUpperCase();
     }
 
-    _getUsageColor(percent) {
+    _getUsageColor(percent, rateLimited = false) {
+        if (rateLimited) return 'color: #ff5555;';
         if (percent === null || percent === undefined) return '';
-        if (percent < 20) return 'color: #ff5555;'; // Red
-        if (percent < 40) return 'color: #f1fa8c;'; // Yellow
+        if (percent <= 0) return 'color: #ff5555;';
+        if (percent < 20) return 'color: #ff5555;';
+        if (percent < 40) return 'color: #f1fa8c;';
         return '';
     }
 
@@ -260,15 +262,15 @@ export default class AgentUsageExtension extends Extension {
             if (item.status === 'error') {
                 this._indicator.menu.addMenuItem(new PopupMenu.PopupMenuItem(`Error: ${item.error?.message || 'Unknown error'}`));
             } else {
-                // 2. Main Quotas (Standard fonts)
+                const isRateLimited = item.status === 'rate_limited';
                 if (dailyVal !== undefined && dailyVal !== null) {
                     let dItem = new PopupMenu.PopupMenuItem(`Daily:  ${Math.round(dailyVal)}% | ${dailyReset}`, { reactive: false });
-                    dItem.label.style = this._getUsageColor(dailyVal);
+                    dItem.label.style = this._getUsageColor(dailyVal, isRateLimited);
                     this._indicator.menu.addMenuItem(dItem);
                 }
                 if (weeklyVal !== undefined && weeklyVal !== null) {
                     let wItem = new PopupMenu.PopupMenuItem(`Weekly: ${Math.round(weeklyVal)}% | ${weeklyReset}`, { reactive: false });
-                    wItem.label.style = this._getUsageColor(weeklyVal);
+                    wItem.label.style = this._getUsageColor(weeklyVal, isRateLimited);
                     this._indicator.menu.addMenuItem(wItem);
                 }
 
@@ -313,13 +315,15 @@ export default class AgentUsageExtension extends Extension {
             this._indicator.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
 
             // PANEL (TASKBAR) PREP
-            if (item.status === 'active') {
-                const hasUsage = (dailyVal !== undefined && dailyVal <= 100) || (weeklyVal !== undefined && weeklyVal <= 100);
+            if (item.status === 'active' || item.status === 'rate_limited') {
+                const hasUsage = (dailyVal !== undefined && dailyVal !== null) || (weeklyVal !== undefined && weeklyVal !== null);
                 if (hasUsage) {
                     panelDisplays.push({
                         initials: providerInitials,
                         daily: dailyVal,
-                        weekly: weeklyVal
+                        weekly: weeklyVal,
+                        rateLimited: item.status === 'rate_limited',
+                        waitingForReset: item.waiting_for_reset
                     });
                 }
             }
@@ -338,22 +342,32 @@ export default class AgentUsageExtension extends Extension {
                     style: 'font-weight: bold; margin-right: 4px;' 
                 }));
 
-                let dailyStyle = this._getUsageColor(p.daily);
-                let weeklyStyle = this._getUsageColor(p.weekly);
+                let dailyStyle = this._getUsageColor(p.daily, p.rateLimited);
+                let weeklyStyle = this._getUsageColor(p.weekly, p.rateLimited);
+
+                let resetInfo = '';
+                if (p.waitingForReset && p.waitingForReset.time_left_human) {
+                    resetInfo = ` (${p.waitingForReset.time_left_human})`;
+                }
 
                 if (p.daily !== undefined && p.daily !== null && p.weekly !== undefined && p.weekly !== null) {
-                    // C 100·37% format
                     let dLabel = new St.Label({ text: Math.round(p.daily).toString(), style: dailyStyle });
                     let sepLabel = new St.Label({ text: '·', style: 'margin: 0 1px;' });
                     let wLabel = new St.Label({ text: `${Math.round(p.weekly)}%`, style: weeklyStyle });
                     itemBox.add_child(dLabel);
                     itemBox.add_child(sepLabel);
                     itemBox.add_child(wLabel);
+                    if (resetInfo && (p.rateLimited || (p.daily !== null && p.daily < 20))) {
+                        itemBox.add_child(new St.Label({ text: resetInfo, style: 'color: #ff5555; font-size: 0.85em;' }));
+                    }
                 } else {
                     let val = (p.daily !== undefined && p.daily !== null) ? p.daily : p.weekly;
                     let color = (p.daily !== undefined && p.daily !== null) ? dailyStyle : weeklyStyle;
                     if (val !== undefined && val !== null) {
                         itemBox.add_child(new St.Label({ text: `${Math.round(val)}%`, style: color }));
+                        if (resetInfo && (p.rateLimited || val < 20)) {
+                            itemBox.add_child(new St.Label({ text: resetInfo, style: 'color: #ff5555; font-size: 0.85em;' }));
+                        }
                     }
                 }
                 this._box.add_child(itemBox);
